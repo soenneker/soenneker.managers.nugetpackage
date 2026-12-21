@@ -51,7 +51,7 @@ public sealed class NuGetPackageManager : INuGetPackageManager
         await _dotnetUtil.Restore(projFilePath, cancellationToken: cancellationToken)
                          .NoSync();
 
-        bool successful = await _dotnetUtil.Build(projFilePath, configuration: "Release", cancellationToken: cancellationToken)
+        bool successful = await _dotnetUtil.Build(projFilePath, configuration: "Release", restore: false, cancellationToken: cancellationToken)
                                            .NoSync();
 
         if (!successful)
@@ -87,7 +87,7 @@ public sealed class NuGetPackageManager : INuGetPackageManager
         await _dotnetUtil.Restore(projFilePath, cancellationToken: cancellationToken)
                          .NoSync();
 
-        bool successful = await _dotnetUtil.Build(projFilePath, configuration: "Release", cancellationToken: cancellationToken)
+        bool successful = await _dotnetUtil.Build(projFilePath, configuration: "Release", restore: false, cancellationToken: cancellationToken)
                                            .NoSync();
 
         if (!successful)
@@ -108,9 +108,9 @@ public sealed class NuGetPackageManager : INuGetPackageManager
     {
         string root = Path.GetFullPath(rootDirectory);
         string candidate = Path.GetFullPath(path, root);
-        string rootPrefix = Path.TrimEndingDirectorySeparator(root) + Path.DirectorySeparatorChar;
-
-        if (!candidate.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase))
+        ReadOnlySpan<char> prefix = Path.TrimEndingDirectorySeparator(root.AsSpan());
+        if (candidate.Length <= prefix.Length || candidate[prefix.Length] != Path.DirectorySeparatorChar ||
+            !candidate.AsSpan().StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException($"{description} must be located within {root}.");
 
         return candidate;
